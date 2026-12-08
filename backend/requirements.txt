@@ -10,7 +10,9 @@ alembic==1.12.1
 # AI/ML (updated for Python 3.14 compatibility)
 langchain==0.3.25
 langgraph==0.3.21
-anthropic>=0.40.0
+langchain-openai>=0.3,<0.4
+langchain-anthropic==0.3.22  # optional: only if LLM_PROVIDER=anthropic
+langsmith>=0.3.45,<0.4  # needed by langchain 0.3.25; pip may pull 0.16 otherwise
 
 # Authentication & Security
 python-jose[cryptography]==3.3.0

@@ -3,10 +3,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", case_sensitive=True)
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
 
     DATABASE_URL: str = "sqlite:///./bankpilot.db"
-    CLAUDE_API_KEY: str
+    # LLM provider is config-only: e.g. LLM_PROVIDER=openai, LLM_MODEL=gpt-4o.
+    LLM_PROVIDER: str = "openai"
+    LLM_MODEL: str = "gpt-4o"
+    LLM_API_KEY: str | None = None
+    LLM_BASE_URL: str | None = None  # OpenAI-compatible gateway URL, if not api.openai.com
+    LLM_TIMEOUT_SECONDS: float = 30.0
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
