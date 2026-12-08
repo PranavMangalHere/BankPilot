@@ -1,12 +1,139 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const TOKEN_KEY = 'bankpilot_token';
+
+export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
+export const setToken = (token: string | null) =>
+  token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY);
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 });
+
+apiClient.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (res) => res,
+  (err: AxiosError) => {
+    // Expired/invalid token: drop it. Skip login itself (wrong password also 401s).
+    if (err.response?.status === 401 && !err.config?.url?.includes('/auth/login')) {
+      setToken(null);
+    }
+    return Promise.reject(err);
+  },
+);
+
+/** Turn an axios/FastAPI error into a readable message. */
+export function getErrorMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const detail = err.response?.data?.detail;
+    if (typeof detail === 'string') return detail;
+    if (Array.isArray(detail)) return detail.map((d) => d.msg).join('; ');
+    if (!err.response) return 'Cannot reach the server';
+  }
+  return 'Something went wrong';
+}
+
+// ---- Types (mirror backend schemas) ----
+export interface User {
+  user_id: number;
+  email: string;
+  phone: string;
+  user_type: string;
+  is_active: boolean;
+  is_verified: boolean;
+  created_at: string;
+}
+
+export interface ProfileInput {
+  first_name: string;
+  last_name: string;
+  date_of_birth?: string | null;
+  gender?: string | null;
+  occupation?: string | null;
+  annual_income?: number | null;
+  employment_type?: string | null;
+}
+
+export interface Profile extends ProfileInput {
+  profile_id: number;
+  user_id: number;
+  profile_photo_url: string | null;
+  credit_score: number | null;
+  profile_status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Product {
+  product_id: number;
+  product_code: string;
+  product_name: string;
+  loan_type: string;
+  description: string | null;
+  min_amount: string;
+  max_amount: string;
+  min_tenure_months: number;
+  max_tenure_months: number;
+  min_interest_rate: string;
+  max_interest_rate: string;
+  processing_fee: string | null;
+  min_credit_score: number;
+  min_annual_income: string | null;
+  collateral_required: boolean;
+  documents_required: string[];
+  is_active: boolean;
+}
+
+export interface Recommendation {
+  product_id: number;
+  product_name: string;
+  loan_type: string;
+  interest_rate_range: number[];
+  eligibility_score: number;
+  credit_score_unverified: boolean;
+  reasoning: string;
+}
+
+export interface RecommendResponse {
+  recommendations: Recommendation[];
+  reasoning: string[];
+}
+
+// ---- Endpoints ----
+export const authApi = {
+  signup: (body: { email: string; phone: string; password: string }) =>
+    apiClient.post<User>('/api/auth/signup', body).then((r) => r.data),
+  login: (body: { email: string; password: string }) =>
+    apiClient.post<{ access_token: string }>('/api/auth/login', body).then((r) => r.data),
+  me: () => apiClient.get<User>('/api/auth/me').then((r) => r.data),
+};
+
+export const profileApi = {
+  create: (body: ProfileInput) =>
+    apiClient.post<Profile>('/api/profiles/create', body).then((r) => r.data),
+  me: () => apiClient.get<Profile>('/api/profiles/me').then((r) => r.data),
+  update: (id: number, body: Partial<ProfileInput>) =>
+    apiClient.put<Profile>(`/api/profiles/${id}`, body).then((r) => r.data),
+};
+
+export const productApi = {
+  list: () =>
+    apiClient
+      .get<{ count: number; products: Product[] }>('/api/products')
+      .then((r) => r.data.products),
+  get: (id: number) => apiClient.get<Product>(`/api/products/${id}`).then((r) => r.data),
+};
+
+export const loanApi = {
+  recommend: (body: { loan_need: string; loan_amount: number }) =>
+    apiClient.post<RecommendResponse>('/api/loans/recommend', body).then((r) => r.data),
+};
 
 export default apiClient;
