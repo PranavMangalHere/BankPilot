@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routes import products
+
 app = FastAPI(
     title="BankPilot API",
     description="AI-driven banking platform for loan applications",
@@ -14,6 +16,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(products.router)
+
 
 @app.get("/")
 def read_root():

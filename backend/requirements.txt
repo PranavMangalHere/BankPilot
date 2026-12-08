@@ -4,7 +4,7 @@ uvicorn[standard]==0.24.0
 python-multipart==0.0.6
 
 # Database
-sqlalchemy==2.0.23
+sqlalchemy>=2.0.44
 alembic==1.12.1
 
 # AI/ML (updated for Python 3.14 compatibility)
