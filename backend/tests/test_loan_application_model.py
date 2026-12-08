@@ -16,10 +16,10 @@ from app.models import (
 @pytest.fixture
 def profile(db):
     user = User(email="a@b.com", phone="9990001111", password_hash="hash")
-    user.profiles.append(Profile(first_name="Asha", last_name="Rao"))
+    user.profile = Profile(first_name="Asha", last_name="Rao")
     db.add(user)
     db.commit()
-    return user.profiles[0]
+    return user.profile
 
 
 @pytest.fixture

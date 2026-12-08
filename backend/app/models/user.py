@@ -28,6 +28,6 @@ class User(TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
 
-    profiles: Mapped[list["Profile"]] = relationship(
+    profile: Mapped["Profile | None"] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )

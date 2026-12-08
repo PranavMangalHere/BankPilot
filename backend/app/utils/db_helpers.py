@@ -1,10 +1,10 @@
-"""Reusable loan product queries."""
+"""Reusable DB queries and persistence helpers."""
 from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import LoanProduct, LoanType
+from app.models import LoanProduct, LoanType, Profile, User
 
 
 def get_all_active_products(db: Session) -> Sequence[LoanProduct]:
@@ -24,3 +24,42 @@ def get_products_by_type(db: Session, loan_type: LoanType) -> Sequence[LoanProdu
 
 def get_product_by_id(db: Session, product_id: int) -> LoanProduct | None:
     return db.get(LoanProduct, product_id)
+
+
+# --- persistence ---------------------------------------------------------
+
+def save[T](db: Session, instance: T) -> T:
+    """Add, commit and refresh an instance (the one place routes commit)."""
+    db.add(instance)
+    db.commit()
+    db.refresh(instance)
+    return instance
+
+
+# --- users ---------------------------------------------------------------
+
+def get_user_by_id(db: Session, user_id: int) -> User | None:
+    return db.get(User, user_id)
+
+
+def get_user_by_email(db: Session, email: str) -> User | None:
+    return db.scalars(select(User).where(User.email == email)).first()
+
+
+def user_exists(db: Session, email: str, phone: str) -> bool:
+    return (
+        db.scalars(
+            select(User.user_id).where((User.email == email) | (User.phone == phone))
+        ).first()
+        is not None
+    )
+
+
+# --- profiles ------------------------------------------------------------
+
+def get_profile_by_id(db: Session, profile_id: int) -> Profile | None:
+    return db.get(Profile, profile_id)
+
+
+def get_profile_by_user_id(db: Session, user_id: int) -> Profile | None:
+    return db.scalars(select(Profile).where(Profile.user_id == user_id)).first()

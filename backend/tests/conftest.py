@@ -30,3 +30,35 @@ def client(db):
     app.dependency_overrides[get_db] = lambda: db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_user(client):
+    """Sign up a user and return (auth headers, user_id)."""
+    counter = iter(range(1, 1000))
+
+    def _make():
+        n = next(counter)
+        creds = {
+            "email": f"user{n}@example.com",
+            "phone": f"+9198765{n:05d}",
+            "password": "Secret123",
+        }
+        user_id = client.post("/api/auth/signup", json=creds).json()["user_id"]
+        token = client.post(
+            "/api/auth/login", json={"email": creds["email"], "password": creds["password"]}
+        ).json()["access_token"]
+        return {"Authorization": f"Bearer {token}"}, user_id
+
+    return _make
+
+
+@pytest.fixture
+def storage(tmp_path):
+    """Photo storage rooted in a temp dir with a tiny size limit."""
+    from app.dependencies import get_photo_storage
+    from app.utils.file_storage import PhotoStorage
+
+    instance = PhotoStorage(tmp_path, max_bytes=1024)
+    app.dependency_overrides[get_photo_storage] = lambda: instance
+    return instance

@@ -24,7 +24,7 @@ class Profile(TimestampMixin, Base):
     __tablename__ = "profiles"
 
     profile_id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.user_id"), unique=True)  # one profile per user
     first_name: Mapped[str] = mapped_column(String(100))
     last_name: Mapped[str] = mapped_column(String(100))
     date_of_birth: Mapped[date | None] = mapped_column(Date)
@@ -38,5 +38,5 @@ class Profile(TimestampMixin, Base):
         Enum(ProfileStatus), default=ProfileStatus.INCOMPLETE
     )
 
-    user: Mapped["User"] = relationship(back_populates="profiles")
+    user: Mapped["User"] = relationship(back_populates="profile")
     applications: Mapped[list["LoanApplication"]] = relationship(back_populates="profile")

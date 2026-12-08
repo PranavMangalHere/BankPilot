@@ -31,7 +31,7 @@ def test_defaults_and_optional_fields(db, user):
 
 def test_user_profile_relationship_both_ways(db, user):
     profile = make_profile()
-    user.profiles.append(profile)
+    user.profile = profile
     db.commit()
 
     assert profile.user_id == user.user_id
@@ -44,8 +44,14 @@ def test_first_name_is_required(db, user):
         db.commit()
 
 
-def test_deleting_user_deletes_profiles(db, user):
-    user.profiles.append(make_profile())
+def test_user_cannot_have_two_profiles(db, user):
+    db.add_all([make_profile(user_id=user.user_id), make_profile(user_id=user.user_id)])
+    with pytest.raises(IntegrityError):
+        db.commit()
+
+
+def test_deleting_user_deletes_profile(db, user):
+    user.profile = make_profile()
     db.commit()
 
     db.delete(user)

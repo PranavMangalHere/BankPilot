@@ -23,7 +23,7 @@ def application(db):
             tenure_months_requested=24,
         )
     )
-    user.profiles.append(profile)
+    user.profile = profile
     db.add(user)
     db.commit()
     return profile.applications[0]
