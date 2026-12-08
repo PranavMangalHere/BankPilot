@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import LoanProduct, LoanType, Profile, User
+from app.models import LoanApplication, LoanProduct, LoanType, Profile, User
 
 
 def get_all_active_products(db: Session) -> Sequence[LoanProduct]:
@@ -63,3 +63,15 @@ def get_profile_by_id(db: Session, profile_id: int) -> Profile | None:
 
 def get_profile_by_user_id(db: Session, user_id: int) -> Profile | None:
     return db.scalars(select(Profile).where(Profile.user_id == user_id)).first()
+
+
+# --- loan applications -----------------------------------------------------
+
+def get_applications_by_profile_id(
+    db: Session, profile_id: int
+) -> Sequence[LoanApplication]:
+    return db.scalars(
+        select(LoanApplication)
+        .where(LoanApplication.profile_id == profile_id)
+        .order_by(LoanApplication.created_at.desc())
+    ).all()

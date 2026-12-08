@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
-import { profileApi, getErrorMessage, photoUrl, type Profile } from '../services/api';
+import { profileApi, loanApi, getErrorMessage, photoUrl, type Profile, type Application } from '../services/api';
 import axios from 'axios';
 
 export default function Dashboard() {
@@ -11,6 +11,10 @@ export default function Dashboard() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [applicationsLoading, setApplicationsLoading] = useState(true);
+  const [applicationsError, setApplicationsError] = useState<string | null>(null);
 
   useEffect(() => {
     profileApi
@@ -23,6 +27,12 @@ export default function Dashboard() {
         }
       })
       .finally(() => setLoading(false));
+
+    loanApi
+      .myApplications()
+      .then(setApplications)
+      .catch((err) => setApplicationsError(getErrorMessage(err)))
+      .finally(() => setApplicationsLoading(false));
   }, []);
 
   return (
@@ -84,6 +94,32 @@ export default function Dashboard() {
         <Link to="/loans/apply" className="text-indigo-600 hover:underline">
           Get loan recommendations →
         </Link>
+      </div>
+
+      <div className="bg-white rounded-lg shadow p-6">
+        <h2 className="text-xl font-semibold mb-2">Your applications</h2>
+        {applicationsLoading && <p className="text-gray-500">Loading…</p>}
+        {applicationsError && <p className="text-red-600">{applicationsError}</p>}
+        {!applicationsLoading && !applicationsError && applications.length === 0 && (
+          <p className="text-gray-600">No applications yet.</p>
+        )}
+        {applications.length > 0 && (
+          <ul className="divide-y divide-gray-100">
+            {applications.map((a) => (
+              <li key={a.application_id} className="py-3 flex justify-between items-start">
+                <div>
+                  <p className="font-medium">{a.product_name ?? 'Unknown product'}</p>
+                  <p className="text-sm text-gray-500">
+                    {a.application_code} · {a.loan_amount_requested} over {a.tenure_months_requested} months
+                  </p>
+                </div>
+                <span className="text-sm capitalize text-indigo-600">
+                  {a.status.replace('_', ' ')}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

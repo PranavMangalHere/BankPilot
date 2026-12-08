@@ -106,6 +106,26 @@ export interface RecommendResponse {
   reasoning: string[];
 }
 
+export interface ApplyRequest {
+  product_id: number;
+  loan_amount: number;
+  tenure_months: number;
+  loan_purpose?: string | null;
+}
+
+export interface Application {
+  application_id: number;
+  application_code: string;
+  product_id: number | null;
+  product_name: string | null;
+  loan_amount_requested: string;
+  tenure_months_requested: number;
+  loan_purpose: string | null;
+  status: string;
+  submitted_date: string | null;
+  created_at: string;
+}
+
 // ---- Endpoints ----
 export const authApi = {
   signup: (body: { email: string; phone: string; password: string }) =>
@@ -155,6 +175,12 @@ export const productApi = {
 export const loanApi = {
   recommend: (body: { loan_need: string; loan_amount: number }) =>
     apiClient.post<RecommendResponse>('/api/loans/recommend', body).then((r) => r.data),
+  apply: (body: ApplyRequest) =>
+    apiClient.post<Application>('/api/loans/apply', body).then((r) => r.data),
+  myApplications: () =>
+    apiClient
+      .get<{ applications: Application[] }>('/api/loans/applications')
+      .then((r) => r.data.applications),
 };
 
 export default apiClient;
