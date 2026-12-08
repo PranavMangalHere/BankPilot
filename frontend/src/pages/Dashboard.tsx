@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
-import { profileApi, getErrorMessage, type Profile } from '../services/api';
+import { profileApi, getErrorMessage, photoUrl, type Profile } from '../services/api';
 import axios from 'axios';
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const location = useLocation();
+  const warning = (location.state as { warning?: string } | null)?.warning;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +29,12 @@ export default function Dashboard() {
     <div className="container mx-auto px-4 py-8 space-y-6">
       <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
 
+      {warning && (
+        <p role="alert" className="bg-yellow-50 border border-yellow-300 text-yellow-800 text-sm rounded p-3">
+          {warning}
+        </p>
+      )}
+
       <div className="bg-white rounded-lg shadow p-6">
         <h2 className="text-xl font-semibold mb-2">Your profile</h2>
         {loading && <p className="text-gray-500">Loading…</p>}
@@ -40,6 +48,19 @@ export default function Dashboard() {
           </p>
         )}
         {profile && (
+          <>
+          <div className="flex items-center gap-4 mb-4">
+            <div className="h-16 w-16 rounded-full bg-gray-100 border border-gray-300 overflow-hidden flex items-center justify-center text-gray-400 text-xs">
+              {profile.profile_photo_url ? (
+                <img src={photoUrl(profile.profile_photo_url) ?? ''} alt="Profile" className="h-full w-full object-cover" />
+              ) : (
+                'No photo'
+              )}
+            </div>
+            <Link to="/profile/edit" className="text-indigo-600 hover:underline text-sm">
+              Edit profile
+            </Link>
+          </div>
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <dt className="text-gray-500">Name</dt>
             <dd>{profile.first_name} {profile.last_name}</dd>
@@ -54,6 +75,7 @@ export default function Dashboard() {
             <dt className="text-gray-500">Status</dt>
             <dd>{profile.profile_status}</dd>
           </dl>
+          </>
         )}
       </div>
 

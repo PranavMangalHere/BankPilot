@@ -123,6 +123,27 @@ export const profileApi = {
     apiClient.put<Profile>(`/api/profiles/${id}`, body).then((r) => r.data),
 };
 
+export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+/** Public URL for a stored photo path such as "photos/<uuid>.png". */
+export const photoUrl = (path: string | null | undefined): string | null =>
+  path ? `${API_BASE_URL}/uploads/${path}` : null;
+
+export const uploadApi = {
+  // Needs an existing profile. The multipart header overrides the JSON default,
+  // otherwise axios would serialise the FormData as JSON.
+  photo: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return apiClient
+      .post<{ profile_photo_url: string }>('/api/upload/photo', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      .then((r) => r.data);
+  },
+};
+
 export const productApi = {
   list: () =>
     apiClient
