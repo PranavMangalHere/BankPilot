@@ -59,6 +59,7 @@ export interface ProfileInput {
   occupation?: string | null;
   annual_income?: number | null;
   employment_type?: string | null;
+  credit_score?: number | null;
 }
 
 export interface Profile extends ProfileInput {

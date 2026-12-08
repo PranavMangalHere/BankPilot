@@ -35,12 +35,11 @@ class TestCreate:
         headers, user_id = alice
         _, other_id = make_user()
         r = create(
-            client, headers, user_id=other_id, credit_score=900, profile_status="active"
+            client, headers, user_id=other_id, profile_status="active"
         )
         assert r.status_code == 201
         data = r.json()
         assert data["user_id"] == user_id
-        assert data["credit_score"] is None
         assert data["profile_status"] == "incomplete"
 
     def test_second_profile_conflicts(self, client, alice):
@@ -92,8 +91,18 @@ class TestUpdate:
     def test_cannot_update_server_fields(self, client, alice):
         headers, _ = alice
         pid = create(client, headers).json()["profile_id"]
-        r = client.put(f"/api/profiles/{pid}", json={"credit_score": 900}, headers=headers)
-        assert r.json()["credit_score"] is None
+        r = client.put(f"/api/profiles/{pid}", json={"profile_status": "active"}, headers=headers)
+        assert r.json()["profile_status"] == "incomplete"
+
+    def test_credit_score_can_be_set_and_is_range_checked(self, client, alice):
+        headers, _ = alice
+        r = create(client, headers, credit_score=735)
+        assert r.status_code == 201
+        assert r.json()["credit_score"] == 735
+        pid = r.json()["profile_id"]
+        for bad in (299, 901):
+            r = client.put(f"/api/profiles/{pid}", json={"credit_score": bad}, headers=headers)
+            assert r.status_code == 422
 
     def test_cannot_update_other_users_profile(self, client, alice, make_user):
         pid = create(client, alice[0]).json()["profile_id"]

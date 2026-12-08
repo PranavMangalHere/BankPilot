@@ -9,6 +9,7 @@ export interface ProfileFormValues {
   occupation: string;
   employment_type: string;
   annual_income: number;
+  credit_score: number;
 }
 
 export const GENDERS = ['Male', 'Female', 'Other'];
@@ -22,6 +23,7 @@ export const emptyProfileValues: ProfileFormValues = {
   occupation: '',
   employment_type: '',
   annual_income: NaN,
+  credit_score: NaN,
 };
 
 /** Existing profile -> form defaults (null becomes empty input). */
@@ -34,6 +36,7 @@ export function profileToFormValues(p: Profile): ProfileFormValues {
     occupation: p.occupation ?? '',
     employment_type: p.employment_type ?? '',
     annual_income: p.annual_income == null ? NaN : Number(p.annual_income),
+    credit_score: p.credit_score == null ? NaN : p.credit_score,
   };
 }
 
@@ -48,6 +51,7 @@ export function formValuesToProfileInput(v: ProfileFormValues): ProfileInput {
     occupation: text(v.occupation),
     employment_type: text(v.employment_type),
     annual_income: Number.isFinite(v.annual_income) ? v.annual_income : null,
+    credit_score: Number.isFinite(v.credit_score) ? v.credit_score : null,
   };
 }
 

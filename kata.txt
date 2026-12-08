@@ -1,0 +1,121 @@
+Kata Topic
+
+Bank Pilot
+Many retail banking customers struggle to understand loan eligibility, prepare the correct documents,
+track application status, and know which branch or relationship manager can help them. Applications are 
+often delayed by missing paperwork, customers repeatedly call or visit branches for updates, and complex 
+decisions such as home loans or loan restructuring require human guidance that is hard to access digitally. 
+BankPilot addresses these challenges in eligibility clarity, application submission, and status visibility by
+offering customers a single platform for guided loan applications, document upload and verification, real-time 
+tracking, and scheduled consultations with bank officers. The solution combines AI-driven document 
+understanding, credit-profile insights, and virtual relationship manager consultations, so customers can apply 
+quickly, know exactly what is pending, and receive personalized guidance. Bank staff and relationship managers 
+gain access to pre-validated applications, faster verification, and clearer risk summaries, creating a transparent, 
+efficient, and convenient experience for both customers and the bank.
+
+Advantages of the Topic
+
+Seamless Lending Journey: Brings the full loan lifecycle into one platform: eligibility check, application, document submission, verification, approval, and disbursement.
+ 
+Real-Time Application Visibility: Tracks application stage, pending actions, and disbursement timelines across channels, alerting customers to every update.
+ 
+Proactive Reminders: Sends automatic alerts for EMI due dates, insurance renewals, KYC expiry, missing documents, and pre-approved offers relevant to the customer's profile.
+ 
+Consent-Based Financial Data Insights: With customer consent, uses account transaction history and salary credits (via Account Aggregator) to pre-fill income details and speed up underwriting.
+ 
+Integrated Officer Scheduling: Simplifies relationship manager and loan officer availability tracking and booking within the platform, ensuring timely consultations and branch visits.
+
+
+High level Requirements:
+
+Login: Create one or more customer profiles (individual, joint account holder, or business) linked to existing accounts, loans, and cards.
+AI-assisted loan application: Customers describe their need or upload income proofs and IDs, then receive a guided application form, an eligibility check, and an estimated loan offer.
+Policy-based notifications: Send EMI reminders, KYC renewal alerts, document requests, and application status updates based on account and application history.
+Officer discovery and booking: Help customers book a video consultation or branch visit with a relationship manager or loan officer based on availability.
+Account Aggregator and open banking integration: Connect securely to consented financial data sources to populate income and expense summaries and support faster underwriting.
+Customer community: Provide financial literacy content, FAQs, product comparison guides, and branch or partner feedback.
+
+Requirements -Login:
+
+The customer should be able to create one or more profiles (individual, joint, or small business) and link related accounts and loans.
+The customer can access basic services such as chat with a virtual assistant, view accounts and loans, book a slot, view the list of officers, and manage settings and consents.
+Advanced features (e.g., preferential rate offers, dedicated relationship manager, wealth and risk-advisory consultations) should be available to premium customers only.
+All sessions must use multi-factor authentication, and sensitive actions (loan submission, bank detail changes) require re-verification.
+
+
+Requirements- AI assisted Loan Application:
+
+AI-Powered Need Recognition: Develop a simple interface where customers can describe their financial need (e.g., “I need funds for a home renovation”) or upload salary slips, bank statements, or ID documents. The system analyzes the input to identify the most suitable product and required documents.
+Details: The input interface should support free-text descriptions and multiple attachments. The AI should use models trained on historical applications and product policies to suggest the loan category, required documents, and likely eligibility. All outputs must be explainable, with reasons for any suggestion or decline.
+Product and Policy Database: Build and maintain a comprehensive database of loan products, eligibility criteria, interest rate slabs, fees, prepayment terms, collateral requirements, and branch or partner details.
+Details: This database is essential for the AI to match customer profiles to products and provide accurate, compliant guidance.
+
+Requirements-Notifications and Status Tracking:
+
+Real-Time Response: Ensure the platform delivers fast feedback on application status, document validation, and next steps.
+Details: Keep response times under a few seconds for a seamless experience and timely updates.
+Document Analysis: Enhance AI to read uploaded documents for authenticity, completeness, and consistency, such as matching names, dates, and income figures across payslips and bank statements.
+Details: Computer vision and document parsing reduce manual verification effort and flag potential document tampering or mismatches for review.
+Priority and Deadline Alerts: Let customers flag urgent needs, such as medical emergencies or time-bound property deals, so they receive immediate alerts on pending documents, approvals, or disbursement timelines.
+Details: Prioritized applications receive faster notifications and alternative suggestions, such as a pre-approved top-up or an overdraft facility.
+
+
+Requirements-Officer Booking and Consultation Setup:
+Location-Based Branch Suggestions: Implement location-based filtering to show nearby branches, ATMs, or partner offices relevant to the customer’s request.
+Details: Using GPS or PIN code, suggest branches within a reasonable distance and display their working hours and services.
+Officer Matching: Integrate a relationship manager and loan officer directory that provides relevant contacts based on the product type.
+Details: The system should list officers who specialize in the product category (e.g., home loans, business loans, personal loans), with branch location, contact details, and availability.
+Customer Feedback Mechanism: Allow customers to rate the accuracy and usefulness of AI guidance and officer consultations.
+Details: Feedback improves AI accuracy and officer matching over time and feeds into service quality reviews.
+
+User Personna 
+Aisha is a 29-year-old marketing manager who has been salaried for three years. 
+She has a savings account and a credit card with her current bank, but she has never taken a loan. 
+She wants to finance a bike purchase and renovate her kitchen. She prefers handling things digitally, 
+but she wants to speak to a person before committing to a large loan. She is unfamiliar with interest 
+rate types, processing fees, and which documents banks require.
+Aisha
+Customer
+
+Kata challenge expectations=
+Build an interface for the customers to connect 
+Allow customers to share
+    Short details 
+    Photo
+Build a solution
+    To use the combination of details and photo shared to suggest
+    Make your logic robust to adapt to more such combinations (if time allows).
+Create a profile with following information
+    Photo
+    Full Name
+
+Aim to integrate Gen AI capabilities across various phases of the SDLC, including Discovery, Design, Implementation, and Testing.
+Collaborate in roles such as BA, DEV, QA, PM, and others to apply AI throughout the project lifecycle.
+Choose one or two features for a complete end-to-end implementation that leverages Virtual assistance.
+If time allows, explore additional features, but ensure to have a core working solution first.
+Don't worry about including every detail l in the features; focus on a minimum viable product that works well.
+Develop a solution using AI capabilities, also evaluate whether your product is AI-based or not.
+
+
+1. Phase 1: Project Setup - Initialize React + Vite frontend and FastAPI backend, Git repo
+2. Phase 2: Database Setup - SQLite database, SQLAlchemy ORM schema
+3. Phase 3: Profile Creation Feature - Form with photo upload, name, details
+4. Phase 4: LangChain/LangGraph AI Integration - Setup AI workflows for loan suggestions
+5. Phase 5: Loan Application Feature - Main feature with AI recommendations
+6. Phase 6: Dashboard & Navigation - View profile, history, recommended products
+7. Phase 7: Testing & Refinement - QA, bug fixes, edge cases
+8. Phase 8: Documentation & Deployment - README, deployment guides, deploy to production
+
+- Add comprehensive error handling
+- Extract magic numbers to constants
+- Write docstrings for all functions
+- Keep functions small (<20 lines ideally)
+- Add input validation
+
+The plan provides a solid foundation that follows clean architecture, but you'll need to apply clean code practices rigorously during actual implementation.
+
+Phases 6 and 7 don't mention it, and it depends on the submit step above.
+- Profile editing. Neither phase file mentions it.
+- Product browsing page. Neither phase file mentions it.
+- Frontend tests, error pages and mobile layout. I only know Phase 8 is titled "Testing-Deployment". I haven't read its content, so I can't say whether it covers frontend tests.
+- Other architecture-doc routes. /applications, /officer-booking, /settings and LoanContext appear in frontend-architecture.md but in no phase file I read.

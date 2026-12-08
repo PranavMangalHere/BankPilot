@@ -123,6 +123,28 @@ export default function ProfileForm({
         {errors.annual_income && <p className={errorText}>{errors.annual_income.message}</p>}
       </div>
 
+      <div>
+        <label htmlFor="credit_score" className={label}>Credit score (CIBIL, optional)</label>
+        <input
+          id="credit_score"
+          type="number"
+          step="1"
+          inputMode="numeric"
+          placeholder="300 - 900"
+          className={input}
+          {...register('credit_score', {
+            valueAsNumber: true,
+            validate: (v) => {
+              if (Number.isNaN(v)) return true; // optional
+              if (!Number.isInteger(v)) return 'Must be a whole number';
+              if (v < 300 || v > 900) return 'Must be between 300 and 900';
+              return true;
+            },
+          })}
+        />
+        {errors.credit_score && <p className={errorText}>{errors.credit_score.message}</p>}
+      </div>
+
       {children}
 
       <button

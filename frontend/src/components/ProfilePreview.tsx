@@ -41,6 +41,7 @@ export default function ProfilePreview({
     ['Occupation', data.occupation ?? null],
     ['Employment type', data.employment_type ?? null],
     ['Annual income', data.annual_income != null ? data.annual_income.toLocaleString() : null],
+    ['Credit score (self-reported)', data.credit_score != null ? String(data.credit_score) : null],
   ];
 
   return (
