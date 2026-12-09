@@ -1,9 +1,13 @@
 from app.database import Base
 from app.models.application_suggestion import ApplicationSuggestion, SuggestionConfidence
+from app.models.booking import Booking, BookingStatus
+from app.models.branch import Branch
 from app.models.loan_application import ApplicationStatus, LoanApplication
 from app.models.loan_product import LoanProduct, LoanType
+from app.models.officer import Officer
 from app.models.otp_challenge import OtpChallenge
 from app.models.status_history import StatusHistory
+from app.models.time_slot import TimeSlot
 from app.models.notification import (
     Notification,
     NotificationChannel,
@@ -31,4 +35,9 @@ __all__ = [
     "NotificationChannel",
     "NotificationPreference",
     "NotificationStatus",
+    "Branch",
+    "Officer",
+    "TimeSlot",
+    "Booking",
+    "BookingStatus",
 ]

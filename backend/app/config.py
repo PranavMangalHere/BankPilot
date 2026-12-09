@@ -32,5 +32,12 @@ class Settings(BaseSettings):
     NOTIFICATION_WORKER_POLL_SECONDS: int = 10
     NOTIFICATION_MAX_RETRIES: int = 5
 
+    # --- Booking ---
+    BOOKING_SLOT_DURATION_MINUTES: int = 30
+    BOOKING_CANCEL_CUTOFF_HOURS: int = 2
+    MAX_FUTURE_BOOKINGS_PER_PROFILE: int = 3
+    OFFICER_WORK_START_HOUR: int = 10
+    OFFICER_WORK_END_HOUR: int = 17
+
 
 settings = Settings()
