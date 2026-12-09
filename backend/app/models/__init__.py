@@ -3,6 +3,7 @@ from app.models.application_suggestion import ApplicationSuggestion, SuggestionC
 from app.models.loan_application import ApplicationStatus, LoanApplication
 from app.models.loan_product import LoanProduct, LoanType
 from app.models.otp_challenge import OtpChallenge
+from app.models.status_history import StatusHistory
 from app.models.notification import (
     Notification,
     NotificationChannel,
@@ -25,6 +26,7 @@ __all__ = [
     "ApplicationSuggestion",
     "SuggestionConfidence",
     "OtpChallenge",
+    "StatusHistory",
     "Notification",
     "NotificationChannel",
     "NotificationPreference",

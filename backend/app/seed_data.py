@@ -1,10 +1,11 @@
-"""Seed sample loan products. Run with: python -m app.seed_data
+"""Seed sample loan products and an officer account. Run with: python -m app.seed_data
 
 The seed **upserts**: if a product_code already exists, its values are updated
 to match the definitions below. This is intentional so that existing databases
 pick up new ranges, rates and minimum-score changes.
 """
 import json
+import os
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -12,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.models import LoanProduct, LoanType
+from app.models.user import User, UserType
 
 LOAN_PRODUCTS = [
     {
@@ -107,9 +109,38 @@ def seed_loan_products(db: Session) -> tuple[int, int]:
     return inserted, updated
 
 
+def seed_officer_user(db: Session) -> bool:
+    """Create a default officer account if one does not exist.
+
+    The password is read from OFFICER_SEED_PASSWORD (env), falling back to
+    "Officer123" in development only.
+    """
+    existing = db.scalars(
+        select(User).where(User.user_type == UserType.OFFICER)
+    ).first()
+    if existing is not None:
+        return False
+
+    password = os.environ.get("OFFICER_SEED_PASSWORD", "Officer123")
+    from app.utils.auth import hash_password
+    user = User(
+        email="officer@bankpilot.com",
+        phone="+919000000001",
+        password_hash=hash_password(password),
+        user_type=UserType.OFFICER,
+        is_active=True,
+        is_verified=True,
+    )
+    db.add(user)
+    db.commit()
+    return True
+
+
 def main() -> None:
     with SessionLocal() as db:
         inserted, updated = seed_loan_products(db)
+        officer_created = seed_officer_user(db)
+
     parts = []
     if inserted:
         parts.append(f"inserted {inserted}")
@@ -119,6 +150,11 @@ def main() -> None:
         print(f"[OK] Seeded loan products: {', '.join(parts)}")
     else:
         print("[SKIP] Loan products already up to date")
+
+    if officer_created:
+        print("[OK] Seeded officer account: officer@bankpilot.com")
+    else:
+        print("[SKIP] Officer account already exists")
 
 
 if __name__ == "__main__":

@@ -73,5 +73,16 @@ class ApplicationOut(BaseModel):
     created_at: datetime
 
 
+class StatusHistoryItemOut(BaseModel):
+    from_status: ApplicationStatus
+    to_status: ApplicationStatus
+    note: str | None
+    created_at: datetime
+
+
+class ApplicationWithHistoryOut(ApplicationOut):
+    history: list[StatusHistoryItemOut]
+
+
 class ApplicationListResponse(BaseModel):
     applications: list[ApplicationOut]

@@ -18,6 +18,7 @@ from app.models.notification import (
 TRANSACTIONAL_EVENTS = frozenset({
     "otp_sent",
     "application_submitted",
+    "application_status_changed",
     "booking_confirmed",
     "booking_cancelled",
 })

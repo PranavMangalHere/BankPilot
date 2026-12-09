@@ -2,7 +2,8 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload
 
 from app.agents.loan_agent import product_to_state, profile_to_state
 from app.agents.loan_graph import get_loan_agent
@@ -10,15 +11,18 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import ApplicationStatus, LoanApplication, LoanProduct, User
 from app.models.notification import NotificationChannel
+from app.models.status_history import StatusHistory
 from app.schemas.loan import (
     ApplicationListResponse,
     ApplicationOut,
+    ApplicationWithHistoryOut,
     ApplyRequest,
     OtpRequestBody,
     OtpRequestResponse,
     OtpVerifyBody,
     RecommendRequest,
     RecommendResponse,
+    StatusHistoryItemOut,
 )
 from app.config import settings
 from app.utils.loan_limits import ActiveLoan, check_loan_limits
@@ -249,6 +253,51 @@ def apply_for_loan(
     db.commit()
     db.refresh(application)
     return _to_application_out(application, product)
+
+
+@router.get(
+    "/applications/{application_id}",
+    response_model=ApplicationWithHistoryOut,
+)
+def get_application_detail(
+    application_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = get_profile_by_user_id(db, current_user.user_id)
+    if profile is None:
+        raise _NO_PROFILE
+
+    application = db.scalars(
+        select(LoanApplication)
+        .options(joinedload(LoanApplication.product))
+        .where(
+            LoanApplication.application_id == application_id,
+            LoanApplication.profile_id == profile.profile_id,
+        )
+    ).first()
+    if application is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Application not found")
+
+    history_rows = db.scalars(
+        select(StatusHistory)
+        .where(StatusHistory.application_id == application_id)
+        .order_by(StatusHistory.created_at)
+    ).all()
+
+    out = _to_application_out(application, application.product)
+    return ApplicationWithHistoryOut(
+        **out.model_dump(),
+        history=[
+            StatusHistoryItemOut(
+                from_status=h.from_status,
+                to_status=h.to_status,
+                note=h.note,
+                created_at=h.created_at,
+            )
+            for h in history_rows
+        ],
+    )
 
 
 @router.get("/applications", response_model=ApplicationListResponse)

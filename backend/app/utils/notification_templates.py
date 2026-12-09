@@ -26,10 +26,18 @@ TEMPLATES: dict[str, dict] = {
             "Track it in your dashboard."
         ),
     },
-    "application_status_changed": {
+    "application_status_changed_in_app": {
         "version": 1,
         "render": lambda p: (
-            f"Your application {p['application_code']} status changed to {p['new_status']}."
+            f"Your application {p['application_code']} status changed to "
+            f"{p['new_status'].replace('_', ' ')}."
+        ),
+    },
+    "application_status_changed_sms": {
+        "version": 1,
+        "render": lambda p: (
+            f"BankPilot: Application {p['application_code']} is now "
+            f"{p['new_status'].replace('_', ' ')}."
         ),
     },
     "booking_confirmed_customer": {
