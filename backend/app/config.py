@@ -23,5 +23,9 @@ class Settings(BaseSettings):
     # --- Loan policy limits ---
     MAX_EXPOSURE_TO_INCOME_MULTIPLE: int = 10
 
+    # --- Notifications ---
+    NOTIFICATION_WORKER_POLL_SECONDS: int = 10
+    NOTIFICATION_MAX_RETRIES: int = 5
+
 
 settings = Settings()

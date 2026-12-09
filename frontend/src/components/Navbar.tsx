@@ -1,9 +1,22 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/auth-context';
+import { notificationApi } from '../services/api';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    const poll = () => {
+      notificationApi.unreadCount().then((d) => setUnread(d.unread_count)).catch(() => {});
+    };
+    poll();
+    const id = setInterval(poll, 30_000);
+    return () => clearInterval(id);
+  }, [user]);
 
   return (
     <nav className="bg-white shadow">
@@ -17,6 +30,14 @@ export default function Navbar() {
               <Link to="/profile/create" className="hover:underline">Profile</Link>
               <Link to="/loans/apply" className="hover:underline">Apply</Link>
               <Link to="/dashboard" className="hover:underline">Dashboard</Link>
+              <Link to="/notifications" className="relative hover:underline">
+                Notifications
+                {unread > 0 && (
+                  <span className="absolute -top-2 -right-3 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+              </Link>
               <span className="text-gray-500">{user.email}</span>
               <button
                 onClick={() => {

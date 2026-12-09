@@ -184,4 +184,36 @@ export const loanApi = {
       .then((r) => r.data.applications),
 };
 
+// ---- Notifications ----
+export interface NotificationItem {
+  notification_id: number;
+  event_type: string;
+  channel: string;
+  template_key: string;
+  body: string;
+  status: string;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationListResponse {
+  notifications: NotificationItem[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export const notificationApi = {
+  list: (page = 1, pageSize = 20) =>
+    apiClient
+      .get<NotificationListResponse>('/api/notifications', { params: { page, page_size: pageSize } })
+      .then((r) => r.data),
+  unreadCount: () =>
+    apiClient.get<{ unread_count: number }>('/api/notifications/unread-count').then((r) => r.data),
+  markRead: (id: number) =>
+    apiClient.post(`/api/notifications/${id}/read`).then((r) => r.data),
+  markAllRead: () =>
+    apiClient.post('/api/notifications/read-all').then((r) => r.data),
+};
+
 export default apiClient;

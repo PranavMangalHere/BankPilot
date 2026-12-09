@@ -8,6 +8,7 @@ import ProfileCreate from './pages/ProfileCreate';
 import ProfileEdit from './pages/ProfileEdit';
 import LoanApplication from './pages/LoanApplication';
 import Dashboard from './pages/Dashboard';
+import Notifications from './pages/Notifications';
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
             <Route path="/profile/edit" element={<ProfileEdit />} />
             <Route path="/loans/apply" element={<LoanApplication />} />
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/notifications" element={<Notifications />} />
           </Route>
         </Routes>
       </AuthProvider>
