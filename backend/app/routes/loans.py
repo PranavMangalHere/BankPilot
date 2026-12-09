@@ -16,6 +16,7 @@ from app.schemas.loan import (
     RecommendRequest,
     RecommendResponse,
 )
+from app.utils.loan_policy import REFUSAL_MESSAGE, prohibited_category
 from app.utils.db_helpers import (
     get_all_active_products,
     get_applications_by_profile_id,
@@ -58,6 +59,9 @@ def recommend_loans(
     if profile is None:
         raise _NO_PROFILE
 
+    if prohibited_category(body.loan_need):
+        return {"recommendations": [], "reasoning": [REFUSAL_MESSAGE]}
+
     result = agent.invoke(
         {
             "user_id": current_user.user_id,
@@ -83,6 +87,9 @@ def apply_for_loan(
     profile = get_profile_by_user_id(db, current_user.user_id)
     if profile is None:
         raise _NO_PROFILE
+
+    if prohibited_category(body.loan_purpose):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, REFUSAL_MESSAGE)
 
     product = get_product_by_id(db, body.product_id)
     if product is None or not product.is_active:
