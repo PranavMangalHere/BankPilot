@@ -1,7 +1,7 @@
 import json
 from urllib.parse import unquote
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -78,8 +78,19 @@ def list_free_slots(
     to_date: str | None = Query(None, alias="to"),
 ):
     now = datetime.now(timezone.utc)
-    start = datetime.fromisoformat(from_date) if from_date else now
-    end = datetime.fromisoformat(to_date) if to_date else now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=14)
+    try:
+        start = datetime.fromisoformat(from_date) if from_date else now
+        end = (
+            datetime.fromisoformat(to_date)
+            if to_date
+            else now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=14)
+        )
+    except ValueError:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Invalid date; use ISO format")
+    # Compare like with like (stored datetimes are naive UTC) and bound the window.
+    start, end = (d.astimezone(timezone.utc).replace(tzinfo=None) if d.tzinfo else d for d in (start, end))
+    if end < start or end - start > timedelta(days=62):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Date range must be 0-62 days")
 
     stmt = (
         select(TimeSlot)

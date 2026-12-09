@@ -216,4 +216,101 @@ export const notificationApi = {
     apiClient.post('/api/notifications/read-all').then((r) => r.data),
 };
 
+// ---- Branches & bookings ----
+export interface Branch {
+  branch_id: number;
+  branch_code: string;
+  name: string;
+  city: string;
+  address: string;
+  phone: string;
+}
+
+export interface Officer {
+  officer_id: number;
+  full_name: string;
+  specialisation: string[];
+  branch_id: number;
+}
+
+export interface Slot {
+  slot_id: number;
+  officer_id: number;
+  starts_at: string;
+  duration_minutes: number;
+}
+
+export interface Booking {
+  booking_id: number;
+  application_id: number;
+  application_code: string;
+  loan_type: string;
+  slot_id: number;
+  officer_name: string;
+  branch_name: string;
+  starts_at: string;
+  duration_minutes: number;
+  status: 'booked' | 'cancelled' | string;
+  created_at: string;
+  cancelled_at: string | null;
+}
+
+/** Must match backend BOOKING_CANCEL_CUTOFF_HOURS; the server stays authoritative. */
+export const BOOKING_CANCEL_CUTOFF_HOURS = 2;
+
+export const branchApi = {
+  list: () => apiClient.get<Branch[]>('/api/branches').then((r) => r.data),
+  officers: (branchId: number, loanType?: string) =>
+    apiClient
+      .get<Officer[]>(`/api/branches/${branchId}/officers`, {
+        params: loanType ? { loan_type: loanType } : undefined,
+      })
+      .then((r) => r.data),
+  slots: (officerId: number) =>
+    apiClient.get<Slot[]>(`/api/officers/${officerId}/slots`).then((r) => r.data),
+};
+
+export const bookingApi = {
+  create: (body: { application_id: number; slot_id: number }) =>
+    apiClient.post<Booking>('/api/bookings', body).then((r) => r.data),
+  list: () => apiClient.get<Booking[]>('/api/bookings').then((r) => r.data),
+  cancel: (id: number) =>
+    apiClient.post<Booking>(`/api/bookings/${id}/cancel`).then((r) => r.data),
+};
+
+// ---- Chat assistant ----
+export interface LoanPrefill {
+  product_id: number;
+  loan_amount: number;
+  tenure_months: number;
+  loan_purpose: string;
+}
+
+export interface SuggestedAmounts {
+  loan_type: string;
+  min: number;
+  max: number;
+  tenure_months: [number, number];
+}
+
+export interface ChatReply {
+  thread_id: string;
+  reply: string;
+  questions_asked: number;
+  intake_complete: boolean;
+  expired: boolean;
+  suggested_amounts: SuggestedAmounts | null;
+  prefill: LoanPrefill | null;
+  recommendations: Recommendation[];
+}
+
+export const chatApi = {
+  send: (message: string, threadId?: string | null) =>
+    apiClient
+      .post<ChatReply>('/api/chat/message', { message, thread_id: threadId ?? undefined })
+      .then((r) => r.data),
+  close: (threadId: string) =>
+    apiClient.post(`/api/chat/conversations/${threadId}/close`).then((r) => r.data),
+};
+
 export default apiClient;

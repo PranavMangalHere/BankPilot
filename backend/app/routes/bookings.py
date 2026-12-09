@@ -15,7 +15,9 @@ from app.models.officer import Officer
 from app.models.time_slot import TimeSlot
 from app.schemas.booking import BookingOut, BookingRequest
 from app.utils.db_helpers import get_profile_by_user_id
+from app.utils.audit import record as audit
 from app.utils.notifications import enqueue_transactional
+from app.utils.rate_limit import BOOKING, limit_by_user
 
 router = APIRouter(prefix="/api/bookings", tags=["Bookings"])
 
@@ -44,7 +46,12 @@ def _booking_out(booking: Booking, db: Session) -> BookingOut:
     )
 
 
-@router.post("", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=BookingOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_by_user("booking", BOOKING))],
+)
 def create_booking(
     body: BookingRequest,
     current_user: User = Depends(get_current_user),
@@ -111,6 +118,8 @@ def create_booking(
         status=BookingStatus.BOOKED,
     )
     db.add(booking)
+    db.flush()
+    audit(db, current_user.user_id, "booking_create", "booking", booking.booking_id)
 
     officer = db.get(Officer, slot.officer_id)
     branch = db.get(Branch, officer.branch_id)
@@ -188,6 +197,7 @@ def cancel_booking(
         )
 
     booking.status = BookingStatus.CANCELLED
+    audit(db, current_user.user_id, "booking_cancel", "booking", booking.booking_id)
     booking.cancelled_at = now
     slot.is_booked = False
 

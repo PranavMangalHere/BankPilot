@@ -1,4 +1,5 @@
 """Application settings, loaded from environment variables / .env."""
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +28,12 @@ class Settings(BaseSettings):
     OTP_EXPIRY_SECONDS: int = 300
     OTP_MAX_ATTEMPTS: int = 5
     OTP_HMAC_KEY: str | None = None
+    # When true, /apply rejects requests without a verified OTP challenge. Turn on once the
+    # UI has an OTP step (off by default so existing flows keep working).
+    OTP_REQUIRED_FOR_APPLY: bool = False
+
+    # --- Rate limiting (in-memory, per process) ---
+    RATE_LIMITS_ENABLED: bool = True
 
     # --- Notifications ---
     NOTIFICATION_WORKER_POLL_SECONDS: int = 10
@@ -38,6 +45,20 @@ class Settings(BaseSettings):
     MAX_FUTURE_BOOKINGS_PER_PROFILE: int = 3
     OFFICER_WORK_START_HOUR: int = 10
     OFFICER_WORK_END_HOUR: int = 17
+
+    # --- Chat assistant ---
+    CHAT_MAX_QUESTIONS: int = 8
+    CHAT_CONVERSATION_EXPIRY_MINUTES: int = 30
+    CHAT_MAX_REPLY_LENGTH: int = 500  # applies to LLM-written text
+    CHAT_MAX_SYSTEM_REPLY_LENGTH: int = 1500  # templated lists (applications, slots)
+    CHAT_HISTORY_WINDOW: int = 20
+    CHAT_MAX_MESSAGE_LENGTH: int = 1000
+
+    @model_validator(mode="after")
+    def _require_secrets_outside_development(self):
+        if self.ENVIRONMENT not in ("development", "testing") and not self.OTP_HMAC_KEY:
+            raise ValueError("OTP_HMAC_KEY is required outside development")
+        return self
 
 
 settings = Settings()

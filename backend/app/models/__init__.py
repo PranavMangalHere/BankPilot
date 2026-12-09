@@ -1,5 +1,7 @@
 from app.database import Base
 from app.models.application_suggestion import ApplicationSuggestion, SuggestionConfidence
+from app.models.audit import AuditEvent
+from app.models.chat import ChatConversation, ChatConversationStatus, ChatMessage
 from app.models.booking import Booking, BookingStatus
 from app.models.branch import Branch
 from app.models.loan_application import ApplicationStatus, LoanApplication
@@ -40,4 +42,8 @@ __all__ = [
     "TimeSlot",
     "Booking",
     "BookingStatus",
+    "ChatConversation",
+    "ChatConversationStatus",
+    "ChatMessage",
+    "AuditEvent",
 ]

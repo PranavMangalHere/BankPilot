@@ -9,6 +9,32 @@ from app.main import app
 from app.models import Base
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limiter():
+    """Rate-limit state is process-wide; every test starts with a clean slate."""
+    from app.utils.rate_limit import limiter
+
+    limiter.reset()
+    yield
+    limiter.reset()
+
+
+@pytest.fixture
+def fixed_now():
+    """A fixed clock for functions that accept `now` (OTP, notification worker)."""
+    from datetime import UTC, datetime
+
+    return datetime(2026, 12, 10, 10, 0, 0, tzinfo=UTC)
+
+
+@pytest.fixture
+def sms_sender():
+    """In-memory SMS sender: inspect `.sent` instead of sending anything."""
+    from app.utils.notifications import LoggingSmsSender
+
+    return LoggingSmsSender()
+
+
 @pytest.fixture
 def db():
     """Fresh in-memory database per test (shared across threads)."""

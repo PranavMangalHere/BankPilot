@@ -5,7 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.routes import auth, bookings, branches, loans, notifications, officer, products, profiles, upload
+from app.utils.logging_setup import configure_logging
+from app.routes import auth, bookings, branches, chat, loans, notifications, officer, products, profiles, upload
+
+configure_logging()
 
 app = FastAPI(
     title="BankPilot API",
@@ -30,6 +33,7 @@ app.include_router(officer.router)
 app.include_router(branches.router)
 app.include_router(bookings.router)
 app.include_router(notifications.router)
+app.include_router(chat.router)
 
 # Serve stored photos (UUID filenames are unguessable).
 _upload_root = Path(settings.UPLOAD_DIR)

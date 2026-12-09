@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { loanApi, getErrorMessage, type Application, type RecommendResponse } from '../services/api';
+import { useLocation } from 'react-router-dom';
+import { loanApi, getErrorMessage, type Application, type LoanPrefill, type RecommendResponse } from '../services/api';
 
 interface LoanForm {
   loan_need: string;
@@ -10,11 +11,17 @@ interface LoanForm {
 const input = 'w-full border border-gray-300 rounded px-3 py-2';
 
 export default function LoanApplication() {
+  // The chat assistant can hand over a prefill; the customer still submits (and OTP-verifies) here.
+  const prefill = (useLocation().state as { prefill?: LoanPrefill } | null)?.prefill;
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoanForm>();
+  } = useForm<LoanForm>({
+    defaultValues: prefill
+      ? { loan_need: prefill.loan_purpose, loan_amount: prefill.loan_amount }
+      : undefined,
+  });
 
   const [result, setResult] = useState<RecommendResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -23,8 +30,12 @@ export default function LoanApplication() {
   const [applying, setApplying] = useState<number | null>(null);
   const [applied, setApplied] = useState<Record<number, Application>>({});
   const [applyError, setApplyError] = useState<Record<number, string>>({});
-  const [tenure, setTenure] = useState<Record<number, number>>({});
-  const [purpose, setPurpose] = useState<Record<number, string>>({});
+  const [tenure, setTenure] = useState<Record<number, number>>(
+    prefill ? { [prefill.product_id]: prefill.tenure_months } : {},
+  );
+  const [purpose, setPurpose] = useState<Record<number, string>>(
+    prefill ? { [prefill.product_id]: prefill.loan_purpose } : {},
+  );
 
   const onSubmit = async (data: LoanForm) => {
     setError(null);

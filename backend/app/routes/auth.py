@@ -5,6 +5,7 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import User
 from app.schemas.auth import LoginRequest, SignupRequest, TokenResponse, UserOut
+from app.utils.rate_limit import LOGIN, limit_by_ip
 from app.utils.auth import create_access_token, hash_password, verify_password
 from app.utils.db_helpers import get_user_by_email, save, user_exists
 
@@ -23,7 +24,11 @@ def signup(body: SignupRequest, db: Session = Depends(get_db)):
     return save(db, user)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(limit_by_ip("login", LOGIN))],
+)
 def login(body: LoginRequest, db: Session = Depends(get_db)):
     user = get_user_by_email(db, body.email)
     # Same error for unknown email, wrong password and disabled account.

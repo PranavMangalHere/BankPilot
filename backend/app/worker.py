@@ -4,6 +4,7 @@ Development mode: called inline after enqueue (no separate process).
 Production mode: run `python -m app.worker` as a long-running process.
 """
 import json
+import logging
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -20,7 +21,9 @@ from app.models.notification import (
 from app.utils.notification_templates import render_template
 from app.utils.notifications import NotificationSender
 
-_BACKOFF_MINUTES = [1, 5, 30, 60, 120]
+logger = logging.getLogger("bankpilot.worker")
+
+_BACKOFF_MINUTES =[1, 5, 30, 60, 120]
 
 
 @dataclass
@@ -84,16 +87,20 @@ def _run_loop() -> None:
     sms_sender = LoggingSmsSender()
     poll_seconds = settings.NOTIFICATION_WORKER_POLL_SECONDS
 
-    print(f"[worker] Polling every {poll_seconds}s")
+    logger.info("worker polling every %ss", poll_seconds)
     while True:
         with SessionLocal() as db:
             result = deliver_due(db, sms_sender)
             if result.sent or result.failed or result.dead:
-                print(
-                    f"[worker] sent={result.sent} failed={result.failed} dead={result.dead}"
+                logger.info(
+                    "worker sent=%s failed=%s dead=%s", result.sent, result.failed, result.dead
                 )
         time.sleep(poll_seconds)
 
 
 if __name__ == "__main__":
+    from app.utils.logging_setup import configure_logging
+
+    logging.basicConfig(level=logging.INFO)
+    configure_logging()
     _run_loop()

@@ -30,6 +30,8 @@ export default function Navbar() {
               <Link to="/profile/create" className="hover:underline">Profile</Link>
               <Link to="/loans/apply" className="hover:underline">Apply</Link>
               <Link to="/dashboard" className="hover:underline">Dashboard</Link>
+              <Link to="/branches" className="hover:underline">Book</Link>
+              <Link to="/bookings" className="hover:underline">Bookings</Link>
               <Link to="/notifications" className="relative hover:underline">
                 Notifications
                 {unread > 0 && (

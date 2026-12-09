@@ -9,6 +9,9 @@ import ProfileEdit from './pages/ProfileEdit';
 import LoanApplication from './pages/LoanApplication';
 import Dashboard from './pages/Dashboard';
 import Notifications from './pages/Notifications';
+import Branches from './pages/Branches';
+import MyBookings from './pages/MyBookings';
+import ChatWidget from './components/ChatWidget';
 
 function App() {
   return (
@@ -24,8 +27,11 @@ function App() {
             <Route path="/loans/apply" element={<LoanApplication />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/notifications" element={<Notifications />} />
+            <Route path="/branches" element={<Branches />} />
+            <Route path="/bookings" element={<MyBookings />} />
           </Route>
         </Routes>
+        <ChatWidget />
       </AuthProvider>
     </BrowserRouter>
   );

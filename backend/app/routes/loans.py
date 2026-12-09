@@ -28,7 +28,9 @@ from app.config import settings
 from app.utils.loan_limits import ActiveLoan, check_loan_limits
 from app.utils.loan_policy import REFUSAL_MESSAGE, prohibited_category
 from app.utils.notifications import enqueue, enqueue_transactional
+from app.utils.audit import record as audit
 from app.utils.otp import check_challenge, create_challenge, hash_payload
+from app.utils.rate_limit import OTP_REQUEST, RECOMMEND, limit_by_user
 from app.utils.db_helpers import (
     get_active_applications_by_profile,
     get_all_active_products,
@@ -60,7 +62,11 @@ def _to_application_out(
     )
 
 
-@router.post("/recommend", response_model=RecommendResponse)
+@router.post(
+    "/recommend",
+    response_model=RecommendResponse,
+    dependencies=[Depends(limit_by_user("recommend", RECOMMEND))],
+)
 def recommend_loans(
     body: RecommendRequest,
     current_user: User = Depends(get_current_user),
@@ -152,7 +158,11 @@ def _apply_payload_dict(body) -> dict:
     }
 
 
-@router.post("/apply/otp", response_model=OtpRequestResponse)
+@router.post(
+    "/apply/otp",
+    response_model=OtpRequestResponse,
+    dependencies=[Depends(limit_by_user("otp_request", OTP_REQUEST))],
+)
 def request_otp(
     body: OtpRequestBody,
     current_user: User = Depends(get_current_user),
@@ -171,6 +181,8 @@ def request_otp(
             NotificationChannel.IN_APP)
     enqueue(db, current_user.user_id, "otp_sent", "otp_sent_sms", {"code": code},
             NotificationChannel.SMS)
+    db.flush()
+    audit(db, current_user.user_id, "otp_request", "otp_challenge", challenge.challenge_id)
     db.commit()
     db.refresh(challenge)
 
@@ -189,7 +201,10 @@ def verify_otp(
 ):
     ok, error = check_challenge(db, body.challenge_id, current_user.user_id, body.code)
     if not ok:
+        audit(db, current_user.user_id, "otp_verify", "otp_challenge", body.challenge_id,
+              outcome="failure", commit=True)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, error)
+    audit(db, current_user.user_id, "otp_verify", "otp_challenge", body.challenge_id, commit=True)
     return {"status": "verified"}
 
 
@@ -206,6 +221,8 @@ def apply_for_loan(
     # Validate OTP challenge first so "already used" or "not verified" errors
     # take priority over limit checks.
     challenge = None
+    if settings.OTP_REQUIRED_FOR_APPLY and body.otp_challenge_id is None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "OTP verification is required")
     if body.otp_challenge_id is not None:
         from app.models.otp_challenge import OtpChallenge
         challenge = db.get(OtpChallenge, body.otp_challenge_id)
@@ -243,6 +260,8 @@ def apply_for_loan(
         submitted_date=datetime.now(UTC),
     )
     db.add(application)
+    db.flush()
+    audit(db, current_user.user_id, "loan_apply", "application", application.application_id)
 
     enqueue_transactional(
         db, current_user.user_id, "application_submitted",

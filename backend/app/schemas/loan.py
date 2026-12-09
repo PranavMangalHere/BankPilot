@@ -35,15 +35,15 @@ class RecommendResponse(BaseModel):
 
 
 class ApplyRequest(BaseModel):
-    product_id: int
+    product_id: int = Field(gt=0, le=2_147_483_647)
     loan_amount: Decimal = Field(gt=0, max_digits=15, decimal_places=2)
     tenure_months: int = Field(gt=0, le=600)
     loan_purpose: str | None = Field(default=None, max_length=500)
-    otp_challenge_id: int | None = None
+    otp_challenge_id: int | None = Field(default=None, gt=0, le=2_147_483_647)
 
 
 class OtpRequestBody(BaseModel):
-    product_id: int
+    product_id: int = Field(gt=0, le=2_147_483_647)
     loan_amount: Decimal = Field(gt=0, max_digits=15, decimal_places=2)
     tenure_months: int = Field(gt=0, le=600)
     loan_purpose: str | None = Field(default=None, max_length=500)
@@ -56,8 +56,8 @@ class OtpRequestResponse(BaseModel):
 
 
 class OtpVerifyBody(BaseModel):
-    challenge_id: int
-    code: str = Field(min_length=6, max_length=6)
+    challenge_id: int = Field(gt=0, le=2_147_483_647)
+    code: str = Field(pattern=r"^[0-9]{6}$")
 
 
 class ApplicationOut(BaseModel):

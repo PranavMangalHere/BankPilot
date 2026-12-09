@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.models.booking import BookingStatus
 
@@ -29,8 +29,8 @@ class SlotOut(BaseModel):
 
 
 class BookingRequest(BaseModel):
-    application_id: int
-    slot_id: int
+    application_id: int = Field(gt=0, le=2_147_483_647)
+    slot_id: int = Field(gt=0, le=2_147_483_647)
 
 
 class BookingOut(BaseModel):
