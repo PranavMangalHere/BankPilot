@@ -16,8 +16,11 @@ from app.schemas.loan import (
     RecommendRequest,
     RecommendResponse,
 )
+from app.config import settings
+from app.utils.loan_limits import ActiveLoan, check_loan_limits
 from app.utils.loan_policy import REFUSAL_MESSAGE, prohibited_category
 from app.utils.db_helpers import (
+    get_active_applications_by_profile,
     get_all_active_products,
     get_applications_by_profile_id,
     get_product_by_id,
@@ -106,6 +109,31 @@ def apply_for_loan(
             status.HTTP_400_BAD_REQUEST,
             f"Tenure must be between {product.min_tenure_months} and "
             f"{product.max_tenure_months} months for this product",
+        )
+
+    active_apps = get_active_applications_by_profile(db, profile.profile_id)
+    active_loans = [
+        ActiveLoan(loan_type=a.product.loan_type, amount=a.loan_amount_requested)
+        for a in active_apps if a.product
+    ]
+    limit_result = check_loan_limits(
+        new_type=product.loan_type,
+        new_amount=body.loan_amount,
+        annual_income=profile.annual_income,
+        active=active_loans,
+        exposure_multiple=settings.MAX_EXPOSURE_TO_INCOME_MULTIPLE,
+    )
+    if not limit_result.allowed:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail={
+                "message": "Loan limit reached",
+                "reasons": limit_result.reasons,
+                "active_loans": [
+                    {"loan_type": a.loan_type.value, "amount": str(a.amount)}
+                    for a in limit_result.active_loans
+                ],
+            },
         )
 
     application = save(

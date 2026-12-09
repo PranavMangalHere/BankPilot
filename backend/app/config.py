@@ -20,5 +20,8 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 
+    # --- Loan policy limits ---
+    MAX_EXPOSURE_TO_INCOME_MULTIPLE: int = 10
+
 
 settings = Settings()

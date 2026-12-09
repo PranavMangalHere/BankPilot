@@ -167,7 +167,9 @@ class TestApply:
         r = client.post(APPLY_URL, json=APPLY_BODY, headers=alice[0])
         assert r.json()["loan_purpose"] is None
 
-        r = client.post(APPLY_URL, json=APPLY_BODY | {"loan_purpose": "Wedding"}, headers=alice[0])
+        # Use auto loan (different type) to avoid one-per-type block
+        auto_body = {"product_id": 3, "loan_amount": 150000, "tenure_months": 24, "loan_purpose": "Wedding"}
+        r = client.post(APPLY_URL, json=auto_body, headers=alice[0])
         assert r.json()["loan_purpose"] == "Wedding"
 
     def test_unknown_product_gets_404(self, client, alice):
@@ -185,7 +187,7 @@ class TestApply:
         "override",
         [
             {"loan_amount": 10},  # below product minimum (50,000)
-            {"loan_amount": 2_000_000},  # above product maximum (1,000,000)
+            {"loan_amount": 3_000_000},  # above product maximum (2,000,000)
         ],
     )
     def test_amount_outside_product_range_gets_400(self, client, alice, override):
@@ -222,6 +224,41 @@ class TestApply:
         assert client.post(APPLY_URL, json={}, headers=alice[0]).status_code == 422
 
 
+class TestLoanLimits:
+    def test_second_same_type_gives_409(self, client, alice):
+        r1 = client.post(APPLY_URL, json=APPLY_BODY, headers=alice[0])
+        assert r1.status_code == 201
+
+        r2 = client.post(APPLY_URL, json=APPLY_BODY, headers=alice[0])
+        assert r2.status_code == 409
+        detail = r2.json()["detail"]
+        assert "active_loans" in detail
+        assert len(detail["active_loans"]) == 1
+        assert detail["active_loans"][0]["loan_type"] == "personal"
+
+    def test_different_type_after_first_gives_201(self, client, alice):
+        client.post(APPLY_URL, json=APPLY_BODY, headers=alice[0])
+        # Auto loan (product_id=3): amount 50,000-3,000,000; tenure 12-84
+        r = client.post(
+            APPLY_URL,
+            json={"product_id": 3, "loan_amount": 150000, "tenure_months": 24},
+            headers=alice[0],
+        )
+        assert r.status_code == 201
+
+    def test_rejected_does_not_block(self, client, alice, db):
+        r1 = client.post(APPLY_URL, json=APPLY_BODY, headers=alice[0])
+        assert r1.status_code == 201
+        app_id = r1.json()["application_id"]
+        from app.models import ApplicationStatus, LoanApplication
+        loan_app = db.get(LoanApplication, app_id)
+        loan_app.status = ApplicationStatus.REJECTED
+        db.commit()
+
+        r2 = client.post(APPLY_URL, json=APPLY_BODY, headers=alice[0])
+        assert r2.status_code == 201
+
+
 class TestApplications:
     def test_requires_auth(self, client):
         assert client.get(APPLICATIONS_URL).status_code == 401
@@ -233,8 +270,11 @@ class TestApplications:
         assert r.json()["applications"] == []
 
     def test_lists_own_applications_newest_first(self, client, alice):
-        client.post(APPLY_URL, json=APPLY_BODY, headers=alice[0])
-        client.post(APPLY_URL, json=APPLY_BODY | {"product_id": 3, "loan_amount": 150000}, headers=alice[0])
+        r1 = client.post(APPLY_URL, json=APPLY_BODY, headers=alice[0])
+        assert r1.status_code == 201
+        # Use auto loan (different type) to avoid one-per-type block
+        r2 = client.post(APPLY_URL, json={"product_id": 3, "loan_amount": 150000, "tenure_months": 24}, headers=alice[0])
+        assert r2.status_code == 201
 
         r = client.get(APPLICATIONS_URL, headers=alice[0])
         assert r.status_code == 200

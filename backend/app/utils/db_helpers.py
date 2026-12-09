@@ -2,9 +2,10 @@
 from collections.abc import Sequence
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models import LoanApplication, LoanProduct, LoanType, Profile, User
+from app.utils.loan_limits import ACTIVE_STATUSES
 
 
 def get_all_active_products(db: Session) -> Sequence[LoanProduct]:
@@ -74,4 +75,17 @@ def get_applications_by_profile_id(
         select(LoanApplication)
         .where(LoanApplication.profile_id == profile_id)
         .order_by(LoanApplication.created_at.desc())
+    ).all()
+
+
+def get_active_applications_by_profile(
+    db: Session, profile_id: int
+) -> Sequence[LoanApplication]:
+    return db.scalars(
+        select(LoanApplication)
+        .options(joinedload(LoanApplication.product))
+        .where(
+            LoanApplication.profile_id == profile_id,
+            LoanApplication.status.in_(ACTIVE_STATUSES),
+        )
     ).all()
