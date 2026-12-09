@@ -151,3 +151,49 @@ GEN-AI kata/
 
 **Last Updated:** 2026-12-07  
 **Version:** 1.0.0
+
+
+# AI recomendation working 
+
+Here is the compiled LangGraph for the recommendation agent. I got it by building the real graph with build_loan_graph() and reading its nodes and edges, so this matches the code.
+
+            ┌───────────┐
+            │  __start__│
+            └─────┬─────┘
+                  ▼
+            ┌───────────┐
+            │  extract  │   reads income + credit score from profile
+            └─────┬─────┘
+                  ▼
+            ┌───────────┐
+            │  filter   │   drops products failing amount / income / credit rules
+            └─────┬─────┘
+                  ▼
+            ┌───────────┐
+            │   score   │   0–100 eligibility score, sorted high → low
+            └─────┬─────┘
+                  ▼
+            ┌───────────┐
+            │ recommend │   LLM picks best 3 (falls back to rules on failure)
+            └─────┬─────┘
+                  ▼
+            ┌───────────┐
+            │  __end__  │
+            └───────────┘
+
+Mermaid version (paste into any Mermaid viewer, such as GitHub markdown):
+
+mermaid
+graph TD;
+    __start__([start]) --> extract;
+    extract --> filter;
+    filter --> score;
+    score --> recommend;
+    recommend --> __end__([end]);
+
+What the graph shows
+
+- It's a straight line. There are no branches or conditional edges. Every request runs all four nodes in order.
+- Only recommend calls the LLM. The other three nodes are plain Python.
+- Each node returns only the fields it changes. LangGraph merges them into a shared state. reasoning_trace is the one field that accumulates across nodes.
+- Graph code: backend/app/agents/loan_graph.py (wiring) and backend/app/agents/loan_agent.py (the node functions).
