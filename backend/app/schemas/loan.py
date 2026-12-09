@@ -39,6 +39,25 @@ class ApplyRequest(BaseModel):
     loan_amount: Decimal = Field(gt=0, max_digits=15, decimal_places=2)
     tenure_months: int = Field(gt=0, le=600)
     loan_purpose: str | None = Field(default=None, max_length=500)
+    otp_challenge_id: int | None = None
+
+
+class OtpRequestBody(BaseModel):
+    product_id: int
+    loan_amount: Decimal = Field(gt=0, max_digits=15, decimal_places=2)
+    tenure_months: int = Field(gt=0, le=600)
+    loan_purpose: str | None = Field(default=None, max_length=500)
+
+
+class OtpRequestResponse(BaseModel):
+    challenge_id: int
+    phone_masked: str
+    expires_in_seconds: int
+
+
+class OtpVerifyBody(BaseModel):
+    challenge_id: int
+    code: str = Field(min_length=6, max_length=6)
 
 
 class ApplicationOut(BaseModel):

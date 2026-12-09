@@ -9,16 +9,22 @@ from app.agents.loan_graph import get_loan_agent
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import ApplicationStatus, LoanApplication, LoanProduct, User
+from app.models.notification import NotificationChannel
 from app.schemas.loan import (
     ApplicationListResponse,
     ApplicationOut,
     ApplyRequest,
+    OtpRequestBody,
+    OtpRequestResponse,
+    OtpVerifyBody,
     RecommendRequest,
     RecommendResponse,
 )
 from app.config import settings
 from app.utils.loan_limits import ActiveLoan, check_loan_limits
 from app.utils.loan_policy import REFUSAL_MESSAGE, prohibited_category
+from app.utils.notifications import enqueue, enqueue_transactional
+from app.utils.otp import check_challenge, create_challenge, hash_payload
 from app.utils.db_helpers import (
     get_active_applications_by_profile,
     get_all_active_products,
@@ -80,17 +86,8 @@ def recommend_loans(
     }
 
 
-@router.post("/apply", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
-def apply_for_loan(
-    body: ApplyRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    # The profile always belongs to the token's user, never a client-supplied id.
-    profile = get_profile_by_user_id(db, current_user.user_id)
-    if profile is None:
-        raise _NO_PROFILE
-
+def _validate_apply_payload(body, profile, db):
+    """Shared validation for OTP request and apply. Returns product or raises."""
     if prohibited_category(body.loan_purpose):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, REFUSAL_MESSAGE)
 
@@ -135,20 +132,122 @@ def apply_for_loan(
                 ],
             },
         )
+    return product
 
-    application = save(
-        db,
-        LoanApplication(
-            application_code=f"APP-{uuid4().hex[:10].upper()}",
-            profile_id=profile.profile_id,
-            product_id=product.product_id,
-            loan_amount_requested=body.loan_amount,
-            tenure_months_requested=body.tenure_months,
-            loan_purpose=body.loan_purpose,
-            status=ApplicationStatus.SUBMITTED,
-            submitted_date=datetime.now(UTC),
-        ),
+
+def _mask_phone(phone: str) -> str:
+    return f"****{phone[-4:]}" if len(phone) >= 4 else "****"
+
+
+def _apply_payload_dict(body) -> dict:
+    return {
+        "product_id": body.product_id,
+        "loan_amount": str(body.loan_amount),
+        "tenure_months": body.tenure_months,
+        "loan_purpose": body.loan_purpose,
+    }
+
+
+@router.post("/apply/otp", response_model=OtpRequestResponse)
+def request_otp(
+    body: OtpRequestBody,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = get_profile_by_user_id(db, current_user.user_id)
+    if profile is None:
+        raise _NO_PROFILE
+
+    _validate_apply_payload(body, profile, db)
+
+    payload = _apply_payload_dict(body)
+    challenge, code = create_challenge(db, current_user.user_id, payload)
+
+    enqueue(db, current_user.user_id, "otp_sent", "otp_sent_in_app", {},
+            NotificationChannel.IN_APP)
+    enqueue(db, current_user.user_id, "otp_sent", "otp_sent_sms", {"code": code},
+            NotificationChannel.SMS)
+    db.commit()
+    db.refresh(challenge)
+
+    return OtpRequestResponse(
+        challenge_id=challenge.challenge_id,
+        phone_masked=_mask_phone(current_user.phone),
+        expires_in_seconds=settings.OTP_EXPIRY_SECONDS,
     )
+
+
+@router.post("/apply/otp/verify")
+def verify_otp(
+    body: OtpVerifyBody,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    ok, error = check_challenge(db, body.challenge_id, current_user.user_id, body.code)
+    if not ok:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, error)
+    return {"status": "verified"}
+
+
+@router.post("/apply", response_model=ApplicationOut, status_code=status.HTTP_201_CREATED)
+def apply_for_loan(
+    body: ApplyRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = get_profile_by_user_id(db, current_user.user_id)
+    if profile is None:
+        raise _NO_PROFILE
+
+    # Validate OTP challenge first so "already used" or "not verified" errors
+    # take priority over limit checks.
+    challenge = None
+    if body.otp_challenge_id is not None:
+        from app.models.otp_challenge import OtpChallenge
+        challenge = db.get(OtpChallenge, body.otp_challenge_id)
+        if challenge is None or challenge.user_id != current_user.user_id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Challenge not found")
+        if challenge.verified_at is None:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Challenge not verified")
+        if challenge.used_at is not None:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Challenge already used")
+        now = datetime.now(UTC)
+        expires = challenge.expires_at
+        if expires.tzinfo is None:
+            expires = expires.replace(tzinfo=UTC)
+        if now > expires:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Challenge expired")
+
+        expected_hash = hash_payload(_apply_payload_dict(body))
+        if challenge.payload_hash != expected_hash:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                                "Payload changed since OTP was requested")
+
+    product = _validate_apply_payload(body, profile, db)
+
+    if challenge is not None:
+        challenge.used_at = datetime.now(UTC)
+
+    application = LoanApplication(
+        application_code=f"APP-{uuid4().hex[:10].upper()}",
+        profile_id=profile.profile_id,
+        product_id=product.product_id,
+        loan_amount_requested=body.loan_amount,
+        tenure_months_requested=body.tenure_months,
+        loan_purpose=body.loan_purpose,
+        status=ApplicationStatus.SUBMITTED,
+        submitted_date=datetime.now(UTC),
+    )
+    db.add(application)
+
+    enqueue_transactional(
+        db, current_user.user_id, "application_submitted",
+        "application_submitted",
+        {"application_code": application.application_code},
+    )
+
+    db.commit()
+    db.refresh(application)
     return _to_application_out(application, product)
 
 

@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     # --- Loan policy limits ---
     MAX_EXPOSURE_TO_INCOME_MULTIPLE: int = 10
 
+    # --- OTP ---
+    OTP_EXPIRY_SECONDS: int = 300
+    OTP_MAX_ATTEMPTS: int = 5
+    OTP_HMAC_KEY: str | None = None
+
     # --- Notifications ---
     NOTIFICATION_WORKER_POLL_SECONDS: int = 10
     NOTIFICATION_MAX_RETRIES: int = 5
